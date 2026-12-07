@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Gesture to Emoji Recognition System</title>
+<style>
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #10131a; color: #eef1f6;
+         margin: 0; padding: 24px; text-align: center; }
+  h1 { font-size: 26px; margin: 4px 0 2px; }
+  p.sub { color: #9aa4b5; margin: 0 0 20px; }
+  .row { display: flex; justify-content: center; gap: 22px; flex-wrap: wrap; }
+  .card { background: #1a1f2b; border: 1px solid #2a3040; border-radius: 14px; padding: 14px; }
+  video, img.preview { width: 400px; max-width: 88vw; border-radius: 10px; display: block; }
+  .emoji { font-size: 120px; line-height: 1.1; min-height: 132px; }
+  .gname { font-size: 24px; font-weight: 600; min-height: 30px; }
+  button { background: #2fbf71; color: #fff; border: none; padding: 11px 22px; font-size: 15px;
+           border-radius: 8px; cursor: pointer; margin: 6px 4px; }
+  button.stop { background: #d9534f; }
+  table { margin: 10px auto; border-collapse: collapse; font-size: 15px; }
+  td { padding: 4px 12px; border-bottom: 1px solid #2a3040; text-align: left; }
+  td.e { font-size: 22px; text-align: center; }
+  .hist { font-size: 30px; min-height: 40px; letter-spacing: 4px; }
+</style>
+</head>
+<body>
+  <h1>Gesture to Emoji Recognition System</h1>
+  <p class="sub">Show a hand gesture to your webcam - the system detects it and shows the matching emoji live.</p>
+
+  <div class="row">
+    <div class="card">
+      <video id="cam" autoplay playsinline></video>
+      <div>
+        <button id="startBtn">Start Camera</button>
+        <button id="stopBtn" class="stop">Stop</button>
+      </div>
+      <p class="sub" style="margin:8px 0 0">Or upload a photo:
+        <input type="file" id="fileInput" accept="image/*"></p>
+    </div>
+    <div class="card">
+      <img id="annotated" class="preview" alt="Landmark view">
+      <div class="emoji" id="emojiBox"></div>
+      <div class="gname" id="gestureName">Waiting...</div>
+      <div class="hist" id="history"></div>
+    </div>
+  </div>
+
+  <div class="card" style="max-width:640px;margin:22px auto">
+    <h3 style="margin:4px 0 8px">Gestures this system can recognize</h3>
+    <table>
+      <tr><td class="e">&#128400;</td><td>Open Palm - all five fingers open</td>
+          <td class="e">&#9996;</td><td>Victory - index and middle up</td></tr>
+      <tr><td class="e">&#9994;</td><td>Fist - all fingers closed</td>
+          <td class="e">&#128076;</td><td>OK Sign - thumb tip touches index tip</td></tr>
+      <tr><td class="e">&#128077;</td><td>Thumbs Up - only thumb up</td>
+          <td class="e">&#129304;</td><td>Rock On - index and pinky up</td></tr>
+      <tr><td class="e">&#128078;</td><td>Thumbs Down - only thumb down</td>
+          <td class="e">&#129305;</td><td>Call Me - thumb and pinky out</td></tr>
+      <tr><td class="e">&#9757;</td><td>Pointing Up - only index up</td>
+          <td class="e">&#129310;</td><td>I Love You - thumb, index and pinky</td></tr>
+    </table>
+  </div>
+
+  <canvas id="snap" width="480" height="360" style="display:none"></canvas>
+<script>
+  const video = document.getElementById('cam');
+  const canvas = document.getElementById('snap');
+  const ctx = canvas.getContext('2d');
+  let timer = null, lastEmoji = '';
+
+  async function sendFrame(dataUrl) {
+    const res = await fetch('/predict', { method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({image: dataUrl}) });
+    const out = await res.json();
+    document.getElementById('gestureName').textContent = out.gesture;
+    document.getElementById('emojiBox').textContent = out.emoji || '';
+    if (out.image) document.getElementById('annotated').src = out.image;
+    if (out.emoji && out.emoji !== lastEmoji) {
+      lastEmoji = out.emoji;
+      const h = document.getElementById('history');
+      h.textContent = (out.emoji + ' ' + h.textContent).slice(0, 60);
+    }
+  }
+
+  document.getElementById('startBtn').onclick = async () => {
+    const stream = await navigator.mediaDevices.getUserMedia({video: true});
+    video.srcObject = stream;
+    timer = setInterval(() => {
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      sendFrame(canvas.toDataURL('image/jpeg', 0.8));
+    }, 350);
+  };
+  document.getElementById('stopBtn').onclick = () => {
+    clearInterval(timer);
+    if (video.srcObject) video.srcObject.getTracks().forEach(t => t.stop());
+  };
+  document.getElementById('fileInput').onchange = (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = () => sendFrame(r.result);
+    r.readAsDataURL(f);
+  };
+</script>
+</body>
+</html>
