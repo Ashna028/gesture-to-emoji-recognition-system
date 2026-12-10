@@ -4,92 +4,197 @@
 <meta charset="UTF-8">
 <title>Gesture to Emoji Recognition System</title>
 <style>
-  * { box-sizing: border-box; }
-  body { font-family: 'Segoe UI', Arial, sans-serif; color: #ffffff; margin: 0;
-         padding: 22px; min-height: 100vh;
-         background: linear-gradient(120deg, #ff6ec4, #7873f5, #42d392, #f7b733);
-         background-size: 300% 300%; animation: bgmove 16s ease infinite; }
-  @keyframes bgmove { 0% {background-position: 0% 50%;} 50% {background-position: 100% 50%;}
-                      100% {background-position: 0% 50%;} }
-  h1 { text-align: center; font-size: 30px; margin: 2px 0 0;
-       text-shadow: 0 2px 10px rgba(0,0,0,.35); }
-  p.sub { text-align: center; color: #fdfdfd; opacity: .92; margin: 6px 0 20px; font-size: 15px; }
-  .row { display: flex; justify-content: center; gap: 22px; flex-wrap: wrap;
-         max-width: 1080px; margin: 0 auto; }
-  .card { background: rgba(15, 17, 28, .82); border: 1px solid rgba(255,255,255,.25);
-          border-radius: 20px; padding: 16px; flex: 1 1 420px; max-width: 520px;
-          box-shadow: 0 12px 32px rgba(0,0,0,.35); backdrop-filter: blur(6px); }
-  .card h2 { margin: 2px 0 12px; font-size: 17px; letter-spacing: 1px; text-transform: uppercase; }
-  video, img.preview { width: 100%; border-radius: 14px; display: block; background: #000; }
-  .emoji { font-size: 128px; line-height: 1.15; min-height: 140px; text-align: center; }
-  .emoji.pop { animation: pop .35s ease; }
-  @keyframes pop { 0% {transform: scale(.6);} 60% {transform: scale(1.15);} 100% {transform: scale(1);} }
-  .gname { font-size: 27px; font-weight: 700; text-align: center; min-height: 34px; }
-  .histlabel { text-align: center; font-size: 12px; letter-spacing: 2px; opacity: .75;
-               margin-top: 10px; text-transform: uppercase; }
-  .hist { font-size: 30px; min-height: 40px; letter-spacing: 4px; text-align: center; }
-  button { border: none; padding: 12px 24px; font-size: 15px; font-weight: 600;
-           border-radius: 999px; cursor: pointer; margin: 10px 4px 2px; color: #fff;
-           background: linear-gradient(90deg, #00c853, #00b0ff); transition: transform .15s ease; }
-  button:hover { transform: scale(1.05); }
-  button.stop { background: linear-gradient(90deg, #ff5252, #ff4081); }
-  .upload { text-align: center; font-size: 14px; opacity: .95; margin-top: 10px; }
-  input[type=file] { color: #fff; }
-  .grid { max-width: 1080px; margin: 22px auto 0; }
-  .grid .card { max-width: none; }
-  .chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
-  .chip { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.25);
-          padding: 6px 12px; border-radius: 999px; font-size: 14px; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; color: #fff; min-height: 100vh;
+         background: #07071a; padding: 26px 20px 34px; overflow-x: hidden; position: relative; }
+  .blob { position: fixed; border-radius: 50%; filter: blur(90px); opacity: .55; z-index: 0;
+          animation: drift 16s ease-in-out infinite alternate; }
+  .b1 { width: 480px; height: 480px; background: #23b9e9; top: -140px; left: -120px; }
+  .b2 { width: 520px; height: 520px; background: #c470ec; bottom: -180px; right: -140px; animation-delay: -6s; }
+  .b3 { width: 380px; height: 380px; background: #f15266; top: 38%; left: 44%; animation-delay: -11s; opacity: .38; }
+  @keyframes drift { from { transform: translate(0,0) scale(1); } to { transform: translate(70px,50px) scale(1.15); } }
+  .floaty { position: fixed; z-index: 0; opacity: .16; animation: floaty 7s ease-in-out infinite; pointer-events: none; }
+  @keyframes floaty { 0%,100% { transform: translateY(0) rotate(-6deg); } 50% { transform: translateY(-26px) rotate(8deg); } }
+  .wrap { position: relative; z-index: 2; max-width: 1120px; margin: 0 auto; }
+  header { text-align: center; margin-bottom: 24px; }
+  .badge { display: inline-block; font-size: 12px; letter-spacing: 3px; font-weight: 700;
+           padding: 7px 16px; border-radius: 999px; color: #dff6ff;
+           background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.35);
+           text-transform: uppercase; }
+  h1 { font-size: 40px; margin-top: 14px; line-height: 1.15;
+       background: linear-gradient(90deg, #23b9e9, #c470ec, #f15266, #ffb347);
+       -webkit-background-clip: text; background-clip: text; color: transparent;
+       filter: drop-shadow(0 4px 18px rgba(196,112,236,.35)); }
+  .sub { opacity: .85; margin-top: 8px; font-size: 15.5px; }
+  .status { display: inline-flex; align-items: center; gap: 8px; margin-top: 14px;
+            background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.25);
+            padding: 7px 16px; border-radius: 999px; font-size: 13.5px; font-weight: 600; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: #ffb347;
+         box-shadow: 0 0 10px #ffb347; }
+  .dot.live { background: #2ee66b; box-shadow: 0 0 12px #2ee66b; animation: blink 1.1s infinite; }
+  @keyframes blink { 50% { opacity: .45; } }
+  .row { display: flex; gap: 22px; flex-wrap: wrap; }
+  .card { flex: 1 1 430px; border-radius: 26px; padding: 20px; position: relative;
+          background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.22);
+          backdrop-filter: blur(14px); box-shadow: 0 24px 50px rgba(0,0,0,.45);
+          transition: transform .25s ease, box-shadow .25s ease; }
+  .card:hover { transform: translateY(-4px); box-shadow: 0 30px 60px rgba(120,40,180,.35); }
+  .card h2 { font-size: 15px; letter-spacing: 2.5px; text-transform: uppercase; margin-bottom: 14px;
+             display: flex; justify-content: space-between; align-items: center; }
+  .card h2 .tag { font-size: 11px; letter-spacing: 1.5px; padding: 4px 10px; border-radius: 999px;
+                  background: linear-gradient(90deg, #23b9e9, #c470ec); }
+  .camwrap { position: relative; border-radius: 18px; overflow: hidden; background: #000;
+             box-shadow: inset 0 0 0 1px rgba(255,255,255,.15); }
+  canvas.view, img.preview { width: 100%; display: block; }
+  .scan { position: absolute; left: 0; right: 0; height: 64px; top: -70px; pointer-events: none;
+          background: linear-gradient(180deg, transparent, rgba(35,185,233,.28), rgba(35,185,233,.05));
+          border-bottom: 2px solid rgba(35,185,233,.85); animation: scan 3.2s linear infinite; }
+  @keyframes scan { to { transform: translateY(460px); } }
+  .corner { position: absolute; width: 26px; height: 26px; border: 3px solid #2ee66b; pointer-events: none; }
+  .tl { top: 10px; left: 10px; border-right: none; border-bottom: none; border-radius: 8px 0 0 0; }
+  .tr { top: 10px; right: 10px; border-left: none; border-bottom: none; border-radius: 0 8px 0 0; }
+  .bl { bottom: 10px; left: 10px; border-right: none; border-top: none; border-radius: 0 0 0 8px; }
+  .br { bottom: 10px; right: 10px; border-left: none; border-top: none; border-radius: 0 0 8px 0; }
+  .btns { text-align: center; margin-top: 16px; }
+  button { border: none; cursor: pointer; color: #fff; font-size: 15px; font-weight: 700;
+           padding: 13px 28px; border-radius: 999px; margin: 0 5px;
+           transition: transform .15s ease, box-shadow .15s ease; }
+  button:hover { transform: scale(1.06); }
+  .start { background: linear-gradient(90deg, #00c853, #23b9e9); box-shadow: 0 8px 22px rgba(0,200,83,.4); }
+  .stop { background: linear-gradient(90deg, #f15266, #c470ec); box-shadow: 0 8px 22px rgba(241,82,102,.4); }
+  .upload { text-align: center; margin-top: 13px; font-size: 14px; opacity: .9; }
+  input[type=file] { color: #fff; max-width: 210px; }
+  .stage { display: flex; justify-content: center; margin: 8px 0 4px; position: relative; }
+  .ring { width: 218px; height: 218px; border-radius: 50%; padding: 6px; position: relative;
+          background: conic-gradient(from 0deg, #23b9e9, #c470ec, #f15266, #ffb347, #23b9e9);
+          animation: spin 7s linear infinite; box-shadow: 0 0 44px rgba(196,112,236,.55); }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .inner { width: 100%; height: 100%; border-radius: 50%; background: #0d0d24;
+           display: flex; align-items: center; justify-content: center; position: relative; }
+  .emoji { font-size: 118px; line-height: 1; animation: none;
+           filter: drop-shadow(0 8px 22px rgba(0,0,0,.6)); }
+  .emoji.pop { animation: pop .4s ease; }
+  @keyframes pop { 0% { transform: scale(.5) rotate(-8deg); } 60% { transform: scale(1.18) rotate(3deg); } 100% { transform: scale(1); } }
+  .burst { position: absolute; font-size: 22px; pointer-events: none; z-index: 5;
+           animation: burst 0.95s ease-out forwards; }
+  @keyframes burst { to { transform: translate(var(--x), -120px) scale(.4) rotate(50deg); opacity: 0; } }
+  .gname { text-align: center; font-size: 29px; font-weight: 800; min-height: 38px; margin-top: 10px;
+           background: linear-gradient(90deg, #7ee2ff, #e3a7ff); -webkit-background-clip: text;
+           background-clip: text; color: transparent; }
+  .counter { text-align: center; font-size: 13.5px; opacity: .85; margin-top: 4px; letter-spacing: 1px; }
+  .counter b { color: #2ee66b; font-size: 16px; }
+  .histlabel { text-align: center; font-size: 11.5px; letter-spacing: 2.5px; opacity: .7;
+               margin-top: 16px; text-transform: uppercase; }
+  .hist { display: flex; justify-content: center; gap: 8px; min-height: 46px; margin-top: 8px; flex-wrap: wrap; }
+  .hist span { width: 44px; height: 44px; border-radius: 50%; font-size: 24px;
+               display: flex; align-items: center; justify-content: center;
+               background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.3);
+               animation: pop .35s ease; }
+  .gallery { margin-top: 22px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 9px; justify-content: center; }
+  .chip { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.25);
+          padding: 8px 15px; border-radius: 999px; font-size: 14px; transition: all .2s ease; }
   .chip span { font-size: 19px; margin-right: 6px; }
+  .chip:hover { transform: translateY(-3px); background: rgba(255,255,255,.16); }
+  .chip.active { background: linear-gradient(90deg, #23b9e9, #c470ec); border-color: #fff;
+                 box-shadow: 0 0 18px rgba(196,112,236,.8); transform: scale(1.08); font-weight: 700; }
+  footer { text-align: center; margin-top: 26px; font-size: 13px; opacity: .65; letter-spacing: .5px; }
+  @media (max-width: 640px) { h1 { font-size: 30px; } .ring { width: 180px; height: 180px; } .emoji { font-size: 96px; } }
 </style>
 </head>
 <body>
-  <h1>Gesture to Emoji Recognition System</h1>
-  <p class="sub">Show a hand gesture to your camera — the system reads your hand live plus shows the matching emoji.</p>
-  <div class="row">
-    <div class="card">
-      <h2>Camera</h2>
-      <video id="cam" autoplay playsinline></video>
-      <div style="text-align:center">
-        <button id="startBtn">Start Camera</button>
-        <button id="stopBtn" class="stop">Stop</button>
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <div class="floaty" style="top:12%; left:5%; font-size:44px;">✋</div>
+  <div class="floaty" style="top:64%; left:2.5%; font-size:36px; animation-delay:-2s;">👍</div>
+  <div class="floaty" style="top:20%; right:4.5%; font-size:40px; animation-delay:-4s;">✌️</div>
+  <div class="floaty" style="top:70%; right:6%; font-size:34px; animation-delay:-1s;">👌</div>
+
+  <div class="wrap">
+    <header>
+      <span class="badge">Computer Vision Project</span>
+      <h1>Gesture to Emoji<br>Recognition System</h1>
+      <p class="sub">Show a hand gesture to the camera — AI reads your hand live and answers with an emoji.</p>
+      <div class="status"><span class="dot" id="dot"></span><span id="statusText">Ready — camera is off</span></div>
+    </header>
+
+    <div class="row">
+      <div class="card">
+        <h2>Live Camera <span class="tag">MediaPipe</span></h2>
+        <div class="camwrap">
+          <canvas id="camView" class="view" width="480" height="360"></canvas>
+          <div class="scan"></div>
+          <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+        </div>
+        <video id="cam" autoplay playsinline style="display:none"></video>
+        <div class="btns">
+          <button class="start" id="startBtn">▶ Start Camera</button>
+          <button class="stop" id="stopBtn">■ Stop</button>
+        </div>
+        <p class="upload">Or upload a photo: <input type="file" id="fileInput" accept="image/*"></p>
       </div>
-      <p class="upload">Or upload a photo:
-        <input type="file" id="fileInput" accept="image/*"></p>
-    </div>
-    <div class="card">
-      <h2>Output</h2>
-      <img id="annotated" class="preview" alt="Landmark view">
-      <div class="emoji" id="emojiBox"></div>
-      <div class="gname" id="gestureName">Waiting...</div>
-      <div class="histlabel">Recent gestures</div>
-      <div class="hist" id="history"></div>
-    </div>
-  </div>
-  <div class="grid">
-    <div class="card">
-      <h2 style="text-align:center">Gestures this system can recognize</h2>
-      <div class="chips">
-        <div class="chip"><span>Open Palm</span></div>
-        <div class="chip"><span>Fist</span></div>
-        <div class="chip"><span>Thumbs Up</span></div>
-        <div class="chip"><span>Thumbs Down</span></div>
-        <div class="chip"><span>Victory</span></div>
-        <div class="chip"><span>Pointing Up</span></div>
-        <div class="chip"><span>OK Sign</span></div>
-        <div class="chip"><span>Rock On</span></div>
-        <div class="chip"><span>Call Me</span></div>
-        <div class="chip"><span>I Love You</span></div>
-        <div class="chip"><span>Three / Four</span></div>
+
+      <div class="card">
+        <h2>AI Output <span class="tag">Real Time</span></h2>
+        <div class="stage" id="stage">
+          <div class="ring"><div class="inner"><div class="emoji" id="emojiBox">👋</div></div></div>
+        </div>
+        <div class="gname" id="gestureName">Waiting for a gesture...</div>
+        <div class="counter">Gestures detected this session: <b id="count">0</b></div>
+        <img id="annotated" class="preview" alt="" style="border-radius:14px; margin-top:14px;">
+        <div class="histlabel">Recent Gestures</div>
+        <div class="hist" id="history"></div>
       </div>
     </div>
+
+    <div class="card gallery">
+      <h2 style="justify-content:center">Gestures This System Can Recognize</h2>
+      <div class="chips" id="chips">
+        <div class="chip" data-name="Open Palm"><span>🖐️</span>Open Palm</div>
+        <div class="chip" data-name="Fist"><span>✊</span>Fist</div>
+        <div class="chip" data-name="Thumbs Up"><span>👍</span>Thumbs Up</div>
+        <div class="chip" data-name="Thumbs Down"><span>👎</span>Thumbs Down</div>
+        <div class="chip" data-name="Victory"><span>✌️</span>Victory</div>
+        <div class="chip" data-name="Pointing Up"><span>☝️</span>Pointing Up</div>
+        <div class="chip" data-name="OK Sign"><span>👌</span>OK Sign</div>
+        <div class="chip" data-name="Rock On"><span>🤘</span>Rock On</div>
+        <div class="chip" data-name="Call Me"><span>🤙</span>Call Me</div>
+        <div class="chip" data-name="I Love You"><span>🤟</span>I Love You</div>
+        <div class="chip" data-name="Three"><span>🤟</span>Three</div>
+        <div class="chip" data-name="Four Fingers"><span>🖖</span>Four Fingers</div>
+      </div>
+    </div>
+
+    <footer>Gesture to Emoji Recognition System &nbsp;•&nbsp; Computer Vision &nbsp;•&nbsp; Built with Python, Flask, OpenCV and MediaPipe</footer>
   </div>
+
   <canvas id="snap" width="480" height="360" style="display:none"></canvas>
 <script>
   const video = document.getElementById('cam');
   const canvas = document.getElementById('snap');
   const ctx = canvas.getContext('2d');
-  let timer = null, lastEmoji = '';
+  const view = document.getElementById('camView');
+  const vctx = view.getContext('2d');
+  let timer = null, lastEmoji = '', lastGesture = '', count = 0;
+
+  function burst(emoji) {
+    const stage = document.getElementById('stage');
+    for (let i = 0; i < 8; i++) {
+      const s = document.createElement('span');
+      s.className = 'burst'; s.textContent = emoji;
+      s.style.left = (42 + Math.random() * 16) + '%';
+      s.style.top = '38%';
+      s.style.setProperty('--x', (Math.random() * 170 - 85) + 'px');
+      s.style.animationDelay = (Math.random() * 0.15) + 's';
+      stage.appendChild(s);
+      setTimeout(() => s.remove(), 1300);
+    }
+  }
+
+  function highlight(name) {
+    document.querySelectorAll('.chip').forEach(c =>
+      c.classList.toggle('active', c.dataset.name === name));
+  }
+
   async function sendFrame(dataUrl) {
     const res = await fetch('/predict', { method: 'POST',
       headers: {'Content-Type': 'application/json'},
@@ -102,16 +207,32 @@
       box.classList.remove('pop'); void box.offsetWidth; box.classList.add('pop');
     }
     if (out.image) document.getElementById('annotated').src = out.image;
+    highlight(out.gesture);
+    if (out.gesture !== lastGesture) {
+      lastGesture = out.gesture;
+      if (out.emoji && out.gesture !== 'Unknown' && !out.gesture.startsWith('No Hand')) {
+        count++; document.getElementById('count').textContent = count;
+      }
+    }
     if (out.emoji && out.emoji !== lastEmoji) {
       lastEmoji = out.emoji;
+      burst(out.emoji);
       const h = document.getElementById('history');
-      h.textContent = (out.emoji + ' ' + h.textContent).slice(0, 60);
+      const b = document.createElement('span'); b.textContent = out.emoji;
+      h.prepend(b);
+      while (h.children.length > 7) h.removeChild(h.lastChild);
     }
   }
+
   document.getElementById('startBtn').onclick = async () => {
     const stream = await navigator.mediaDevices.getUserMedia({video: true});
     video.srcObject = stream;
+    document.getElementById('dot').classList.add('live');
+    document.getElementById('statusText').textContent = 'Live — AI is watching your hand';
     timer = setInterval(() => {
+      vctx.save(); vctx.scale(-1, 1);
+      vctx.drawImage(video, -view.width, 0, view.width, view.height);
+      vctx.restore();
       ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
       sendFrame(canvas.toDataURL('image/jpeg', 0.8));
     }, 350);
@@ -119,6 +240,8 @@
   document.getElementById('stopBtn').onclick = () => {
     clearInterval(timer);
     if (video.srcObject) video.srcObject.getTracks().forEach(t => t.stop());
+    document.getElementById('dot').classList.remove('live');
+    document.getElementById('statusText').textContent = 'Ready — camera is off';
   };
   document.getElementById('fileInput').onchange = (e) => {
     const f = e.target.files[0]; if (!f) return;
